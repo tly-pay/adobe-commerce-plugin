@@ -1,0 +1,28 @@
+/* The payment method row previewed in the checkout appearance panel of the Admin. */
+
+/* The panel sizes the frame to the row; a theme style that arrives late must not flash a scrollbar meanwhile. */
+html,
+body {
+    overflow: hidden !important;
+}
+
+/* The frame runs no scripts, so no-script messages of other modules would show. */
+noscript {
+    display: none !important;
+}
+
+.tlypay-preview {
+    box-sizing: border-box;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 16px;
+}
+
+/* The row is the only method here, so it has no neighbour to separate from. */
+.tlypay-preview .payment-method-title {
+    border-top: 0;
+}
+
+.tlypay-preview .payment-method-content > p:last-child {
+    margin-bottom: 0;
+}

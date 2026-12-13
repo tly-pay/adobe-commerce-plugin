@@ -1,0 +1,39 @@
+<?php
+/** @var \TlyPay\Payment\Block\Payment\Launch $block */
+?>
+<?php if ($block->isUnavailable()): ?>
+<section class="tlypay-payment-launch">
+    <div class="message error" role="alert"><div><?= $block->escapeHtml((string) __('This payment cannot be continued here. If you have not paid yet, contact the store.')) ?></div></div>
+    <div class="actions-toolbar">
+        <div class="secondary"><a class="action continue" href="<?= $block->escapeUrl($block->getHomeUrl()) ?>"><?= $block->escapeHtml((string) __('Continue shopping')) ?></a></div>
+    </div>
+</section>
+<?php else: ?>
+<?php
+$config = [
+    'lookupUrl' => $block->getLookupUrl(),
+    'successUrl' => $block->getSuccessUrl(),
+    'formKey' => $block->getFormKeyValue(),
+    'widgetScript' => $block->getWidgetScript(),
+    'timeoutMs' => $block->getActionTimeoutMs(),
+    'paidStatuses' => ['paid', 'overpaid'],
+    'closedNotices' => $block->getClosedNotices(),
+    'opened' => (string) __('Complete your payment in the TLY Pay window.'),
+    'closed' => (string) __('Payment window closed. Your order is saved; continue paying when you are ready.'),
+    'failure' => (string) __('Unable to start payment. Please try again or contact the store.'),
+];
+?>
+<section class="tlypay-payment-launch" data-tlypay-launch="<?= $block->escapeHtmlAttr(json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)) ?>">
+    <?php /* Visibility wrappers carry `hidden` because theme `.action` rules may set display. */ ?>
+    <div class="message info" data-tlypay-message><div data-tlypay-status role="status" aria-live="polite"><?= $block->escapeHtml((string) __('Opening payment...')) ?></div></div>
+    <div class="actions-toolbar">
+        <div class="primary">
+            <span data-tlypay-continue hidden><button type="button" class="action primary"><span><?= $block->escapeHtml((string) __('Continue payment')) ?></span></button></span>
+            <span data-tlypay-retry hidden><a class="action primary" href="<?= $block->escapeUrl($block->getStartUrl()) ?>"><span><?= $block->escapeHtml((string) __('Try again')) ?></span></a></span>
+        </div>
+        <div class="secondary"><span data-tlypay-leave hidden><a class="action continue" href="<?= $block->escapeUrl($block->getHomeUrl()) ?>"><?= $block->escapeHtml((string) __('Continue shopping')) ?></a></span></div>
+    </div>
+    <script src="<?= $block->escapeUrl($block->getViewFileUrl('TlyPay_Payment::js/widget.js')) ?>" defer></script>
+    <script src="<?= $block->escapeUrl($block->getViewFileUrl('TlyPay_Payment::js/launch.js')) ?>" defer></script>
+</section>
+<?php endif; ?>

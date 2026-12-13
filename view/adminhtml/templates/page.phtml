@@ -1,0 +1,65 @@
+<?php
+/** @var \TlyPay\Payment\Block\Adminhtml\Page $block */
+[$statusKind, $statusLabel] = $block->getStatus();
+$tab = $block->getTab();
+$websites = $block->getWebsites();
+// Until the Website is connected the header starts the connection, as the Dashboard banner does;
+// once connected (in any state) it opens the TLY Pay account.
+$connectAction = !$block->isConfigured() && $block->isComplete();
+?>
+<div class="tlypay-mg-admin">
+    <header class="tlypay-mg-hero">
+        <div class="tlypay-mg-hero__brand">
+            <span class="tlypay-mg-hero__mark"><img src="<?= $block->escapeUrl($block->getLogoUrl()) ?>" alt="" width="48" height="23"></span>
+            <div>
+                <h1 class="tlypay-mg-hero__title"><?= $block->escapeHtml(__('TLY Pay for Adobe Commerce')) ?></h1>
+                <p class="tlypay-mg-hero__subtitle"><?= $block->escapeHtml(__('Accept crypto payments at checkout. Orders update automatically when a payment is confirmed.')) ?></p>
+            </div>
+        </div>
+        <div class="tlypay-mg-hero__status">
+            <span class="tlypay-mg-status tlypay-mg-status--<?= $block->escapeHtmlAttr($statusKind) ?>" id="tlypay-mg-status"><span class="tlypay-mg-status__dot" aria-hidden="true"></span><?= $block->escapeHtml($statusLabel) ?></span>
+            <?php if ($connectAction): ?>
+                <a class="action-primary tlypay-mg-button tlypay-mg-connect-link" href="<?= $block->escapeUrl($block->getActionUrl('tlypay/connect/start')) ?>"><?= $block->escapeHtml(__('Connect TLY Pay')) ?></a>
+            <?php elseif ($block->isConfigured() && $block->getConsoleOrigin() !== ''): ?>
+                <a class="action-default tlypay-mg-button" href="<?= $block->escapeUrl($block->getConsoleOrigin()) ?>" target="_blank" rel="noopener noreferrer"><?= $block->escapeHtml(__('Open TLY Pay account')) ?></a>
+            <?php endif; ?>
+        </div>
+    </header>
+    <div class="tlypay-mg-toolbar">
+        <nav class="tlypay-mg-tabs" aria-label="<?= $block->escapeHtmlAttr(__('TLY Pay views')) ?>">
+            <a class="tlypay-mg-tabs__tab<?= $tab === 'orders' ? ' is-active' : '' ?>" href="<?= $block->escapeUrl($block->getTabUrl('orders')) ?>"<?= $tab === 'orders' ? ' aria-current="page"' : '' ?>><?= $block->escapeHtml(__('Orders')) ?></a>
+            <a class="tlypay-mg-tabs__tab<?= $tab === 'settings' ? ' is-active' : '' ?>" href="<?= $block->escapeUrl($block->getTabUrl('settings')) ?>"<?= $tab === 'settings' ? ' aria-current="page"' : '' ?>><?= $block->escapeHtml(__('Settings')) ?></a>
+        </nav>
+        <?php if (count($websites) > 1): ?>
+            <form class="tlypay-mg-website" method="get" action="<?= $block->escapeUrl($block->getUrl($tab === 'settings' ? 'tlypay/index/settings' : 'tlypay/index/index')) ?>">
+                <label for="tlypay-mg-website"><?= $block->escapeHtml(__('Website')) ?></label>
+                <select id="tlypay-mg-website" name="website" class="admin__control-select">
+                    <?php foreach ($websites as $website): ?>
+                        <option value="<?= (int) $website['id'] ?>"<?= $website['id'] === $block->getWebsiteId() ? ' selected' : '' ?>><?= $block->escapeHtml($website['name']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <button type="submit" class="action-default"><?= $block->escapeHtml(__('Show')) ?></button>
+            </form>
+        <?php endif; ?>
+    </div>
+    <?php if ($connectAction && $tab !== 'settings'): ?>
+        <?php // The Settings tab shows the same notice in its connection panel. ?>
+        <div role="status" aria-live="polite">
+            <div id="tlypay-mg-connect-status" class="message message-notice notice" hidden><div><?= $block->escapeHtml(__('Finish the connection in the TLY Pay window.')) ?> <a href="<?= $block->escapeUrl($block->getTabUrl('settings')) ?>"><?= $block->escapeHtml(__('Refresh status')) ?></a></div></div>
+        </div>
+    <?php endif; ?>
+    <?php if (!$block->isComplete()): ?>
+        <div class="messages"><div class="message message-error error"><div><?= $block->escapeHtml(__('This TLY Pay installation is incomplete: its packaged release configuration is missing or invalid. Install the current TLY Pay module release. Connection and checkout stay unavailable until then.')) ?></div></div></div>
+    <?php endif; ?>
+    <?php if ($feedback = $block->getFeedback($block->getResult())): ?>
+        <div class="messages"><div class="message message-<?= $block->escapeHtmlAttr($feedback[0]) ?> <?= $block->escapeHtmlAttr($feedback[0]) ?>" id="tlypay-mg-feedback"><div><?= $block->escapeHtml($feedback[1]) ?></div></div></div>
+    <?php endif; ?>
+    <?php if ($tab === 'settings'): ?>
+        <?= $block->fetchView($block->getTemplateFile('TlyPay_Payment::settings.phtml')) ?>
+    <?php else: ?>
+        <?= $block->fetchView($block->getTemplateFile('TlyPay_Payment::orders.phtml')) ?>
+    <?php endif; ?>
+</div>
+<?php if ($tab === 'settings' || $connectAction): ?>
+    <script src="<?= $block->escapeUrl($block->getConnectScriptUrl()) ?>" data-tlypay-connect="<?= $block->escapeHtmlAttr($block->getConnectConfig()) ?>" defer></script>
+<?php endif; ?>

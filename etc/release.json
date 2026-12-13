@@ -1,0 +1,11 @@
+{
+    "api_origin": "https://api.tlypay.com",
+    "connection_ttl_secs": 900,
+    "console_origin": "https://app.tlypay.com",
+    "payment_recovery_delay_secs": 120,
+    "test_api_origin": "https://api.ltypay.com",
+    "test_console_origin": "https://app.ltypay.com",
+    "test_widget_origin": "https://pay.ltypay.com",
+    "widget_action_timeout_secs": 15,
+    "widget_origin": "https://pay.tlypay.com"
+}

@@ -1,0 +1,86 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="tly_pay_payment" resource="default" engine="innodb" comment="TLY Pay Payment Association">
+        <column xsi:type="bigint" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" comment="Website ID"/>
+        <column xsi:type="smallint" name="store_view_id" unsigned="true" nullable="false" comment="Store View ID"/>
+        <column xsi:type="int" name="quote_id" unsigned="true" nullable="false" comment="Quote ID"/>
+        <column xsi:type="int" name="order_id" unsigned="true" nullable="true" comment="Order ID"/>
+        <column xsi:type="int" name="attempt" unsigned="true" nullable="false" comment="Attempt"/>
+        <column xsi:type="char" name="tly_store_id" length="18" nullable="false" comment="TLY Pay Store ID"/>
+        <column xsi:type="varchar" name="reserved_order_id" length="64" nullable="false" comment="Reserved Order ID"/>
+        <column xsi:type="varchar" name="idempotency_key" length="128" nullable="false" comment="Idempotency Key"/>
+        <column xsi:type="char" name="request_hash" length="64" nullable="false" comment="Request Hash"/>
+        <column xsi:type="varchar" name="source_amount" length="78" nullable="false" comment="Source Amount"/>
+        <column xsi:type="varchar" name="source_currency" length="3" nullable="false" comment="Source Currency"/>
+        <column xsi:type="smallint" name="source_decimals" unsigned="true" nullable="false" comment="Source Decimals"/>
+        <column xsi:type="varchar" name="checkout_origin" length="512" nullable="true" comment="Embedded Checkout Origin"/>
+        <column xsi:type="varchar" name="return_url" length="2048" nullable="true" comment="Embedded Return URL"/>
+        <column xsi:type="varchar" name="client_ref" length="23" nullable="false" comment="Client Ref"/>
+        <column xsi:type="varchar" name="payment_id" length="22" nullable="true" comment="Public Payment ID"/>
+        <column xsi:type="varchar" name="status" length="32" nullable="true" comment="TLY Pay Status"/>
+        <column xsi:type="bigint" name="status_version" unsigned="true" nullable="false" default="0" comment="TLY Pay Status Version"/>
+        <column xsi:type="char" name="return_token_hash" length="64" nullable="true" comment="Return Token Hash"/>
+        <column xsi:type="datetime" name="return_expires_at" nullable="true" comment="Return Expiry"/>
+        <column xsi:type="varchar" name="recovery_state" length="32" nullable="false" comment="Recovery State"/>
+        <column xsi:type="varchar" name="recovery_err" length="64" nullable="true" comment="Recovery Error"/>
+        <column xsi:type="int" name="retry_after" unsigned="true" nullable="false" default="0" comment="TLY Pay Retry-After Until"/>
+        <column xsi:type="int" name="next_poll_at" unsigned="true" nullable="false" default="0" comment="Next Status Check"/>
+        <column xsi:type="smallint" name="manual_review" unsigned="true" nullable="false" default="0" comment="Manual Review Needed"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" comment="Created At"/>
+        <column xsi:type="datetime" name="updated_at" nullable="true" comment="Updated At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="TLY_PAY_PAYMENT_QUOTE_ATTEMPT_UNQ">
+            <column name="website_id"/>
+            <column name="quote_id"/>
+            <column name="attempt"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="TLY_PAY_PAYMENT_KEY_UNQ">
+            <column name="idempotency_key"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="TLY_PAY_PAYMENT_PUBLIC_ID_UNQ">
+            <column name="payment_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="TLY_PAY_PAYMENT_ORDER_UNQ">
+            <column name="order_id"/>
+        </constraint>
+        <index referenceId="TLY_PAY_PAYMENT_POLL_IDX" indexType="btree">
+            <column name="recovery_state"/>
+            <column name="next_poll_at"/>
+        </index>
+    </table>
+    <table name="tly_pay_webhook_event" resource="default" engine="innodb" comment="TLY Pay Webhook Inbox">
+        <column xsi:type="bigint" name="entity_id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" comment="Website ID"/>
+        <column xsi:type="varchar" name="endpoint_selector" length="64" nullable="false" comment="Endpoint Selector"/>
+        <column xsi:type="varchar" name="event_id" length="22" nullable="false" comment="Event ID"/>
+        <column xsi:type="bigint" name="payment_assoc_id" unsigned="true" nullable="false" comment="Payment Association ID"/>
+        <column xsi:type="char" name="body_digest" length="64" nullable="false" comment="Body Digest"/>
+        <column xsi:type="bigint" name="signed_version" unsigned="true" nullable="false" comment="Signed Status Version"/>
+        <column xsi:type="varchar" name="signed_status" length="32" nullable="false" comment="Signed Payment Status"/>
+        <column xsi:type="varchar" name="processing_state" length="32" nullable="false" comment="Processing State"/>
+        <column xsi:type="int" name="retry_count" unsigned="true" nullable="false" default="0" comment="Retry Count"/>
+        <column xsi:type="datetime" name="next_retry_at" nullable="true" comment="Next Retry At"/>
+        <column xsi:type="varchar" name="outcome" length="32" nullable="true" comment="Outcome"/>
+        <column xsi:type="varchar" name="diag_code" length="64" nullable="true" comment="Diagnostic Code"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" comment="Created At"/>
+        <column xsi:type="datetime" name="updated_at" nullable="true" comment="Updated At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="TLY_PAY_EVENT_SELECTOR_ID_UNQ">
+            <column name="endpoint_selector"/>
+            <column name="event_id"/>
+        </constraint>
+        <index referenceId="TLY_PAY_EVENT_PAYMENT_IDX" indexType="btree">
+            <column name="payment_assoc_id"/>
+        </index>
+        <index referenceId="TLY_PAY_EVENT_RETRY_IDX" indexType="btree">
+            <column name="processing_state"/>
+            <column name="next_retry_at"/>
+        </index>
+    </table>
+</schema>

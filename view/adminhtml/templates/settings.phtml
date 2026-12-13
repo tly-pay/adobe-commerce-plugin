@@ -1,0 +1,244 @@
+<?php
+/** @var \TlyPay\Payment\Block\Adminhtml\Page $block */
+$connection = $block->getConnection();
+$state = $block->getState();
+$lastErr = $block->getLastErr();
+$retry = $block->getRetryState();
+$heading = match ($state) {
+    'wallet' => __('Finish the wallet setup in TLY Pay'),
+    'ready' => __('Your store is connected'),
+    'attention' => __('Crypto payment is unavailable at checkout'),
+    default => __('Connect your TLY Pay account'),
+};
+?>
+<?php if (in_array($state, ['ready', 'wallet'], true) && $lastErr !== ''): ?>
+    <div class="messages"><div class="message message-notice notice" id="tlypay-mg-unverified"><div><?= $block->escapeHtml($block->getUnverifiedText()) ?></div></div></div>
+<?php elseif ($lastErr !== '' && $lastErr !== $block->getResult() && ($check = $block->getFeedback($lastErr))): ?>
+    <div class="messages"><div class="message message-error error" id="tlypay-mg-last-err"><div><?= $block->escapeHtml($check[1]) ?></div></div></div>
+<?php endif; ?>
+<?php if ($block->hasOtherSiteConnection()): ?>
+    <div class="messages"><div class="message message-notice notice" id="tlypay-mg-other-site"><div><?= $block->escapeHtml(__('The saved connection belongs to the other TLY Pay site. Connect TLY Pay again, or choose the previous site under Advanced.')) ?></div></div></div>
+<?php endif; ?>
+<?php if ($retry !== ''): ?>
+    <form method="post" action="<?= $block->escapeUrl($block->getActionUrl('tlypay/connect/retry')) ?>">
+        <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->getFormKey()) ?>">
+        <input type="hidden" name="state" value="<?= $block->escapeHtmlAttr($retry) ?>">
+        <p><button type="submit" class="action-default"><?= $block->escapeHtml(__('Retry connection validation')) ?></button></p>
+    </form>
+<?php endif; ?>
+<div class="tlypay-mg-panels">
+    <section class="tlypay-mg-panel" id="tlypay-mg-setup-guide">
+        <h2 class="tlypay-mg-panel__title"><?= $block->escapeHtml($heading) ?></h2>
+        <?php if ($state === 'wallet'): ?>
+            <p><?= $block->escapeHtml($connection['display_name']) ?> &mdash; <?= $block->escapeHtml($block->getWalletSetupText()) ?><?php if ($block->getConsoleOrigin() !== ''): ?> <a href="<?= $block->escapeUrl($block->getConsoleOrigin()) ?>" target="_blank" rel="noopener noreferrer"><?= $block->escapeHtml(__('Open TLY Pay')) ?></a><?php endif; ?></p>
+            <p><?= $block->escapeHtml(__('This page checks again each time it opens; the module also rechecks automatically, so no reconnect is needed once the wallet is ready.')) ?></p>
+        <?php elseif ($state === 'ready'): ?>
+            <p><?= $block->escapeHtml($connection['display_name']) ?> &mdash; <?= $block->escapeHtml(__('Payment credentials are valid. Complete a payment and check that its order updates to verify notification delivery.')) ?></p>
+        <?php elseif ($state === 'attention'): ?>
+            <p><?= $block->escapeHtml(__('Customers cannot choose crypto payment until this is resolved. Follow the message above, then reload this page. If the problem continues, reconnect TLY Pay.')) ?></p>
+        <?php else: ?>
+            <p><?= $block->escapeHtml(__('Authorize this Website in TLY Pay. The module will securely receive and save the configuration for you.')) ?></p>
+        <?php endif; ?>
+        <?php if (!in_array($state, ['ready', 'wallet'], true)): ?>
+            <ol>
+                <li><?= $block->escapeHtml(__('A TLY Pay window opens. Sign in to your account; if your browser blocks the window, the same steps continue in this tab.')) ?></li>
+                <li><?= $block->escapeHtml(__('Check the store website and payment permissions, then approve the connection.')) ?></li>
+                <li><?= $block->escapeHtml(__('This page updates automatically. The module validates your store and configures payment notifications.')) ?></li>
+            </ol>
+            <p><?= $block->escapeHtml(__('The default Store View of this Website needs a public HTTPS URL and the same currency as your TLY Pay store.')) ?></p>
+        <?php endif; ?>
+        <div role="status" aria-live="polite">
+            <div id="tlypay-mg-connect-status" class="message message-notice notice" hidden><div><?= $block->escapeHtml(__('Finish the connection in the TLY Pay window.')) ?> <a href="<?= $block->escapeUrl($block->getTabUrl('settings')) ?>"><?= $block->escapeHtml(__('Refresh status')) ?></a></div></div>
+        </div>
+        <form id="tlypay-mg-connect-form" method="get" action="<?= $block->escapeUrl($block->getUrl('tlypay/connect/start')) ?>">
+            <input type="hidden" name="website" value="<?= (int) $block->getWebsiteId() ?>">
+            <p><button type="submit" class="<?= $state === 'ready' ? 'action-default' : 'action-primary' ?>"<?= $block->isComplete() ? '' : ' disabled' ?>><?= $block->escapeHtml($block->isConfigured() ? __('Reconnect TLY Pay') : __('Connect TLY Pay')) ?></button></p>
+        </form>
+    </section>
+    <section class="tlypay-mg-panel" id="tlypay-mg-checkout">
+        <h2 class="tlypay-mg-panel__title"><?= $block->escapeHtml(__('Checkout')) ?></h2>
+        <p><?= $block->escapeHtml(__('Choose where customers pay. The hosted page is also used when the payment window cannot open.')) ?></p>
+        <form method="post" action="<?= $block->escapeUrl($block->getActionUrl('tlypay/settings/mode')) ?>">
+            <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->getFormKey()) ?>">
+            <fieldset class="tlypay-mg-choice">
+                <legend class="admin__legend tlypay-mg-hidden"><?= $block->escapeHtml(__('Checkout mode')) ?></legend>
+                <?php foreach ($block->getCheckoutModes() as $mode => $option): ?>
+                    <label class="tlypay-mg-choice__option">
+                        <input type="radio" class="tlypay-mg-choice__input" name="checkout_mode" value="<?= $block->escapeHtmlAttr($mode) ?>"<?= $block->getCheckoutMode() === $mode ? ' checked' : '' ?>>
+                        <span class="tlypay-mg-choice__card">
+                            <span class="tlypay-mg-choice__title"><?= $block->escapeHtml($option['label']) ?></span>
+                            <span class="tlypay-mg-choice__text"><?= $block->escapeHtml($option['description']) ?></span>
+                            <span class="tlypay-mg-choice__check" aria-hidden="true"></span>
+                        </span>
+                    </label>
+                <?php endforeach; ?>
+            </fieldset>
+            <p><button type="submit" class="action-default"><?= $block->escapeHtml(__('Save')) ?></button></p>
+        </form>
+        <p class="tlypay-mg-panel__hint"><a href="<?= $block->escapeUrl($block->getUrl('adminhtml/system_config/edit', ['section' => 'payment'])) ?>"><?= $block->escapeHtml(__('Enable or disable crypto payment in Payment Methods')) ?></a></p>
+    </section>
+    <?php
+    // Checkout appearance: the live preview on top, one tile per coin in two groups (accepted by the
+    // Store or not), one note for the selection, the collapsed text settings and the save and sync
+    // actions. Every control is a real form field, so saving works without the script.
+    $text = $block->getAppearanceText();
+    ?>
+    <section class="tlypay-mg-panel tlypay-mg-appearance" id="tlypay-mg-appearance">
+        <h2 class="tlypay-mg-panel__title"><?= $block->escapeHtml(__('Checkout appearance')) ?></h2>
+        <p class="tlypay-mg-appearance__desc"><?= $block->escapeHtml(__('Choose the coin icons customers see next to TLY Pay at checkout.')) ?></p>
+        <?php if (!$block->hasCheckoutIcons()): ?>
+            <div class="tlypay-mg-appearance__empty" id="tlypay-mg-icons-unavailable">
+                <span class="tlypay-mg-appearance__empty-icons" aria-hidden="true">
+                    <?php foreach (array_slice($block->getCheckoutIconOptions(), 0, 5) as $option): ?>
+                        <img src="<?= $block->escapeUrl($option['src']) ?>" alt="" width="24" height="24">
+                    <?php endforeach; ?>
+                </span>
+                <span><?= $block->escapeHtml(__('Connect TLY Pay to choose checkout icons.')) ?></span>
+            </div>
+        <?php else: ?>
+            <?php
+            $row = $block->getCheckoutRow();
+            $unaccepted = $block->getUnacceptedCheckoutIcons();
+            $note = explode('%1', count($unaccepted) === 1 ? $text['noteOne'] : $text['noteMany'], 2) + [1 => ''];
+            ?>
+            <form id="tlypay-mg-appearance-form" class="tlypay-mg-appearance__body" method="post" action="<?= $block->escapeUrl($block->getActionUrl('tlypay/settings/icons')) ?>">
+                <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->getFormKey()) ?>">
+                <input type="hidden" name="checkout_icons_submitted" value="1">
+                <?php // The script loads the storefront preview into the frame; until then, and whenever that fails, the plain row below stays. ?>
+                <div class="tlypay-mg-appearance__stage">
+                    <span class="tlypay-mg-appearance__stage-label"><?= $block->escapeHtml(__('Preview')) ?></span>
+                    <span class="tlypay-mg-appearance__stage-hint" id="tlypay-mg-preview-hint"><?= $block->escapeHtml($text['defaultLook']) ?></span>
+                    <div class="tlypay-mg-appearance__stage-inner">
+                        <iframe id="tlypay-mg-preview-frame" class="tlypay-mg-preview__frame" title="<?= $block->escapeHtmlAttr(__('Checkout preview')) ?>" sandbox="allow-same-origin" scrolling="no" hidden></iframe>
+                        <div id="tlypay-mg-preview-fallback" class="tlypay-mg-preview__fallback">
+                            <span class="tlypay-mg-preview__row">
+                                <span class="tlypay-mg-preview__radio" aria-hidden="true"></span>
+                                <span class="tlypay-mg-preview__title" id="tlypay-mg-preview-title"><?= $block->escapeHtml($row['title']) ?></span>
+                                <span class="tlypay-mg-preview__icons" id="tlypay-mg-preview-icons">
+                                    <?php foreach ($row['icons'] as $icon): ?>
+                                        <img src="<?= $block->escapeUrl($icon['src']) ?>" alt="<?= $block->escapeHtmlAttr($icon['alt']) ?>" width="24" height="24">
+                                    <?php endforeach; ?>
+                                </span>
+                            </span>
+                            <span class="tlypay-mg-preview__names" id="tlypay-mg-preview-names"<?= $row['showsNames'] ? '' : ' hidden' ?>><?= $block->escapeHtml($row['names']) ?></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="tlypay-mg-appearance__controls">
+                    <fieldset class="tlypay-mg-appearance__picker">
+                        <legend class="tlypay-mg-hidden"><?= $block->escapeHtml(__('Checkout icons')) ?></legend>
+                        <?php foreach ($block->getCheckoutIconGroups() as $name => $group): ?>
+                            <div class="tlypay-mg-appearance__group" role="group" aria-labelledby="tlypay-mg-appearance-group-<?= $block->escapeHtmlAttr($name) ?>">
+                                <p class="tlypay-mg-appearance__group-title" id="tlypay-mg-appearance-group-<?= $block->escapeHtmlAttr($name) ?>"><span class="tlypay-mg-appearance__dot<?= $name === 'accepted' ? '' : ' tlypay-mg-appearance__dot--off' ?>" aria-hidden="true"></span><?= $block->escapeHtml($group['title']) ?></p>
+                                <div class="tlypay-mg-appearance__coins">
+                                    <?php foreach ($group['options'] as $order => $option): ?>
+                                        <label class="tlypay-mg-coin"<?= $option['mark'] === 'usdt' ? ' title="' . $block->escapeHtmlAttr(__('USDT (also USDT0)')) . '"' : '' ?>>
+                                            <input type="checkbox" class="tlypay-mg-coin__input" name="checkout_icons[]" value="<?= $block->escapeHtmlAttr($option['mark']) ?>" data-label="<?= $block->escapeHtmlAttr($option['label']) ?>" data-src="<?= $block->escapeUrl($option['src']) ?>" data-order="<?= (int) $order ?>" data-accepted="<?= $option['accepted'] ? '1' : '0' ?>"<?= $option['checked'] ? ' checked' : '' ?>>
+                                            <span class="tlypay-mg-coin__tile">
+                                                <span class="tlypay-mg-coin__check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 6.3 5 8.6l4.5-5"/></svg></span>
+                                                <img class="tlypay-mg-coin__icon" src="<?= $block->escapeUrl($option['src']) ?>" alt="" width="26" height="26">
+                                                <span class="tlypay-mg-coin__name"><?= $block->escapeHtml($option['label']) ?></span>
+                                            </span>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </fieldset>
+                    <div class="tlypay-mg-appearance__notes" aria-live="polite">
+                        <p class="tlypay-mg-appearance__note tlypay-mg-appearance__note--warn" id="tlypay-mg-appearance-warn"<?= $unaccepted === [] ? ' hidden' : '' ?>>
+                            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.2 15 14H1L8 1.2Zm-.8 4.6v4h1.6v-4H7.2Zm0 5.4v1.6h1.6v-1.6H7.2Z"/></svg>
+                            <span>
+                                <span id="tlypay-mg-appearance-warn-text"><?php if ($unaccepted !== []): ?><?= $block->escapeHtml($note[0]) ?><b><?= $block->escapeHtml($block->formatList($unaccepted)) ?></b><?= $block->escapeHtml($note[1]) ?><?php endif; ?></span>
+                                <?php if ($block->getConsoleOrigin() !== ''): ?>
+                                    <a class="tlypay-mg-appearance__enable" href="<?= $block->escapeUrl($block->getConsoleOrigin()) ?>" target="_blank" rel="noopener noreferrer"><?= $block->escapeHtml(__('Enable in TLY Pay')) ?></a>
+                                <?php endif; ?>
+                            </span>
+                        </p>
+                        <p class="tlypay-mg-appearance__note tlypay-mg-appearance__note--quiet" id="tlypay-mg-appearance-none"<?= $block->getCheckoutIcons() === [] ? '' : ' hidden' ?>>
+                            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 7.2v4M8 4.8v.6"/></svg>
+                            <span><?= $block->escapeHtml(__('No icons selected. Checkout shows the title without coin icons.')) ?></span>
+                        </p>
+                    </div>
+                    <details class="tlypay-mg-appearance__text" id="tlypay-mg-appearance-text">
+                        <summary>
+                            <svg class="tlypay-mg-appearance__chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>
+                            <span class="tlypay-mg-appearance__text-label"><?= $block->escapeHtml(__('Customize text')) ?></span>
+                            <span class="tlypay-mg-appearance__values"><span id="tlypay-mg-appearance-values-title"><?= $block->escapeHtml($row['title']) ?></span><span class="tlypay-mg-appearance__values-names" id="tlypay-mg-appearance-values-names"><?= $block->escapeHtml($row['showsNames'] ? $text['namesShown'] : $text['namesHidden']) ?></span></span>
+                        </summary>
+                        <div class="tlypay-mg-appearance__text-body">
+                            <div class="tlypay-mg-appearance__field">
+                                <label for="tlypay-mg-appearance-title"><?= $block->escapeHtml(__('Title')) ?></label>
+                                <div class="tlypay-mg-appearance__field-row">
+                                    <input type="text" id="tlypay-mg-appearance-title" class="admin__control-text tlypay-mg-appearance__input" name="checkout_title" value="<?= $block->escapeHtmlAttr($row['title']) ?>" maxlength="<?= (int) $block->getCheckoutTitleMaxLength() ?>" placeholder="<?= $block->escapeHtmlAttr($block->getDefaultCheckoutTitle()) ?>" autocomplete="off">
+                                    <span class="tlypay-mg-appearance__meta" id="tlypay-mg-appearance-title-count" aria-hidden="true"></span>
+                                    <button type="button" class="action-tertiary tlypay-mg-appearance__reset" id="tlypay-mg-appearance-title-reset" hidden><?= $block->escapeHtml(__('Use default')) ?></button>
+                                </div>
+                            </div>
+                            <div class="tlypay-mg-appearance__switch">
+                                <div class="admin__actions-switch" data-role="switcher">
+                                    <input type="checkbox" class="admin__actions-switch-checkbox" id="tlypay-mg-appearance-names" name="checkout_coin_names" value="1" role="switch" aria-describedby="tlypay-mg-appearance-names-example"<?= $row['showsNames'] ? ' checked' : '' ?>>
+                                    <label class="admin__actions-switch-label" for="tlypay-mg-appearance-names"><span class="admin__actions-switch-text"></span></label>
+                                </div>
+                                <span class="tlypay-mg-appearance__switch-text">
+                                    <label for="tlypay-mg-appearance-names"><?= $block->escapeHtml(__('Show coin names under the title')) ?></label>
+                                    <small id="tlypay-mg-appearance-names-example"><?= $block->escapeHtml(str_replace('%1', $row['names'], $text['adds'])) ?></small>
+                                </span>
+                            </div>
+                        </div>
+                    </details>
+                    <div class="tlypay-mg-appearance__actions">
+                        <span class="tlypay-mg-appearance__save">
+                            <button type="submit" class="action-primary" id="tlypay-mg-appearance-save"><?= $block->escapeHtml(__('Save changes')) ?></button>
+                            <span class="tlypay-mg-appearance__status" id="tlypay-mg-appearance-status" role="status"></span>
+                        </span>
+                        <button type="submit" class="action-tertiary tlypay-mg-appearance__sync" id="tlypay-mg-appearance-sync" form="tlypay-mg-appearance-sync-form" title="<?= $block->escapeHtmlAttr(__('Select exactly the coins your TLY Pay store accepts now')) ?>">
+                            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3h-3"/></svg>
+                            <span id="tlypay-mg-appearance-sync-label"><?= $block->escapeHtml(__('Sync with TLY Pay store')) ?></span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+            <?php // Its own form, submitted by the Sync button of the actions row; forms cannot nest. ?>
+            <form id="tlypay-mg-appearance-sync-form" method="post" action="<?= $block->escapeUrl($block->getActionUrl('tlypay/settings/sync')) ?>">
+                <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->getFormKey()) ?>">
+            </form>
+            <script src="<?= $block->escapeUrl($block->getAppearanceScriptUrl()) ?>" data-tlypay-appearance="<?= $block->escapeHtmlAttr($block->getAppearanceConfig()) ?>" defer></script>
+        <?php endif; ?>
+    </section>
+    <details class="tlypay-mg-panel tlypay-mg-advanced" id="tlypay-mg-advanced">
+        <summary class="tlypay-mg-advanced__summary">
+            <span class="tlypay-mg-panel__title"><?= $block->escapeHtml(__('Advanced')) ?></span>
+            <span class="tlypay-mg-advanced__chevron" aria-hidden="true"></span>
+        </summary>
+        <p class="tlypay-mg-advanced__note"><?= $block->escapeHtml(__('Do not change this unless you maintain the site.')) ?></p>
+        <form method="post" action="<?= $block->escapeUrl($block->getActionUrl('tlypay/settings/site')) ?>">
+            <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->getFormKey()) ?>">
+            <fieldset class="tlypay-mg-choice tlypay-mg-choice--sites">
+                <legend class="admin__legend tlypay-mg-hidden"><?= $block->escapeHtml(__('Site')) ?></legend>
+                <?php foreach ($block->getSiteModes() as $mode => $option): ?>
+                    <label class="tlypay-mg-choice__option">
+                        <input type="radio" class="tlypay-mg-choice__input" name="site_mode" value="<?= $block->escapeHtmlAttr($mode) ?>"<?= $block->getSiteMode() === $mode ? ' checked' : '' ?>>
+                        <span class="tlypay-mg-choice__card">
+                            <span class="tlypay-mg-choice__title"><?= $block->escapeHtml($option['label']) ?></span>
+                            <span class="tlypay-mg-choice__text"><?= $block->escapeHtml($option['description']) ?></span>
+                            <span class="tlypay-mg-choice__check" aria-hidden="true"></span>
+                        </span>
+                    </label>
+                <?php endforeach; ?>
+            </fieldset>
+            <p><button type="submit" class="action-default"><?= $block->escapeHtml(__('Save')) ?></button></p>
+        </form>
+        <?php if ($block->isConfigured()): ?>
+            <div class="tlypay-mg-advanced__disconnect" id="tlypay-mg-disconnect">
+                <h2 class="tlypay-mg-panel__title"><?= $block->escapeHtml(__('Disconnect TLY Pay')) ?></h2>
+                <p><?= $block->escapeHtml(__('Removes the saved credentials and the account binding from this Website so you can connect a different TLY Pay account. Existing orders are kept, but payments of the previous connection stop updating until the same account is connected again.')) ?></p>
+                <form method="post" action="<?= $block->escapeUrl($block->getActionUrl('tlypay/connect/disconnect')) ?>">
+                    <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->getFormKey()) ?>">
+                    <p><label><input type="checkbox" name="confirm" value="1" required> <?= $block->escapeHtml(__('I understand that new payments stop until this Website is connected again.')) ?></label></p>
+                    <p><button type="submit" class="action-default tlypay-mg-button--danger"><?= $block->escapeHtml(__('Disconnect')) ?></button></p>
+                </form>
+            </div>
+        <?php endif; ?>
+    </details>
+</div>

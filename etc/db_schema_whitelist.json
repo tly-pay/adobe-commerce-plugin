@@ -1,0 +1,71 @@
+{
+    "tly_pay_payment": {
+        "column": {
+            "entity_id": true,
+            "website_id": true,
+            "store_view_id": true,
+            "quote_id": true,
+            "order_id": true,
+            "attempt": true,
+            "tly_store_id": true,
+            "reserved_order_id": true,
+            "idempotency_key": true,
+            "request_hash": true,
+            "source_amount": true,
+            "source_currency": true,
+            "source_decimals": true,
+            "checkout_origin": true,
+            "return_url": true,
+            "client_ref": true,
+            "payment_id": true,
+            "status": true,
+            "status_version": true,
+            "return_token_hash": true,
+            "return_expires_at": true,
+            "recovery_state": true,
+            "recovery_err": true,
+            "retry_after": true,
+            "next_poll_at": true,
+            "manual_review": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "TLY_PAY_PAYMENT_QUOTE_ATTEMPT_UNQ": true,
+            "TLY_PAY_PAYMENT_KEY_UNQ": true,
+            "TLY_PAY_PAYMENT_PUBLIC_ID_UNQ": true,
+            "TLY_PAY_PAYMENT_ORDER_UNQ": true
+        },
+        "index": {
+            "TLY_PAY_PAYMENT_POLL_IDX": true
+        }
+    },
+    "tly_pay_webhook_event": {
+        "column": {
+            "entity_id": true,
+            "website_id": true,
+            "endpoint_selector": true,
+            "event_id": true,
+            "payment_assoc_id": true,
+            "body_digest": true,
+            "signed_version": true,
+            "signed_status": true,
+            "processing_state": true,
+            "retry_count": true,
+            "next_retry_at": true,
+            "outcome": true,
+            "diag_code": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "index": {
+            "TLY_PAY_EVENT_PAYMENT_IDX": true,
+            "TLY_PAY_EVENT_RETRY_IDX": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "TLY_PAY_EVENT_SELECTOR_ID_UNQ": true
+        }
+    }
+}

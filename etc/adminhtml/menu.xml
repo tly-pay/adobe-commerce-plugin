@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="TlyPay_Payment::tlypay" title="TLY Pay" translate="title" module="TlyPay_Payment"
+             sortOrder="80" parent="Magento_Sales::sales_operation" action="tlypay/index/index"
+             resource="TlyPay_Payment::tlypay"/>
+    </menu>
+</config>

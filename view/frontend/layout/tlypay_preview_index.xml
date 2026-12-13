@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd"
+      layout="empty">
+    <!-- The payment method row for the checkout appearance panel of the Admin, in the storefront
+         theme: the theme styles of the empty page layout plus the checkout icon styles, and only the
+         row in the content. The page runs in a frame without scripts, so the containers that hold
+         scripts, notices and their no-script messages are left out. -->
+    <head>
+        <meta name="robots" content="NOINDEX,NOFOLLOW"/>
+        <css src="TlyPay_Payment::css/checkout.css"/>
+        <css src="TlyPay_Payment::css/preview.css"/>
+    </head>
+    <body>
+        <referenceContainer name="after.body.start" remove="true"/>
+        <referenceContainer name="global.notices" remove="true"/>
+        <referenceContainer name="columns.top" remove="true"/>
+        <referenceContainer name="page.bottom.container" remove="true"/>
+        <referenceContainer name="before.body.end" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Framework\View\Element\Template" name="tlypay.checkout.preview"
+                   template="TlyPay_Payment::checkout/preview.phtml" cacheable="false"/>
+        </referenceContainer>
+    </body>
+</page>

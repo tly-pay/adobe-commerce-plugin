@@ -1,0 +1,37 @@
+{
+    "name": "tly-pay/magento2-payment",
+    "description": "Accept crypto payments with TLY Pay in Adobe Commerce and Magento Open Source",
+    "type": "magento2-module",
+    "version": "1.0.0",
+    "license": "MIT",
+    "keywords": [
+        "magento2",
+        "payment",
+        "crypto",
+        "tly-pay"
+    ],
+    "require": {
+        "php": ">=8.3 <8.6",
+        "magento/framework": "^103.0",
+        "magento/module-backend": "^102.0",
+        "magento/module-checkout": "^100.4",
+        "magento/module-config": "^101.2",
+        "magento/module-csp": "^100.4",
+        "magento/module-payment": "^100.4",
+        "magento/module-sales": "^103.0",
+        "magento/module-store": "^101.1"
+    },
+    "authors": [
+        {
+            "name": "TLY Pay"
+        }
+    ],
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "TlyPay\\Payment\\": ""
+        }
+    }
+}

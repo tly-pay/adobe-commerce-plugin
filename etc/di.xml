@@ -1,0 +1,75 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Config\Model\Config\TypePool">
+        <arguments>
+            <argument name="sensitive" xsi:type="array">
+                <item name="payment/tly_pay_connection/data" xsi:type="string">1</item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Global like Magento's own collectors: an area di.xml argument replaces the global one. -->
+    <type name="Magento\Csp\Model\CompositePolicyCollector">
+        <arguments>
+            <argument name="collectors" xsi:type="array">
+                <item name="tlypay_widget" xsi:type="object" sortOrder="4">TlyPay\Payment\Model\WidgetCspCollector</item>
+            </argument>
+        </arguments>
+    </type>
+    <virtualType name="TlyPay\Payment\Gateway\InitializeCommand"
+                 type="Magento\Payment\Gateway\Command\GatewayCommand">
+        <arguments>
+            <argument name="requestBuilder" xsi:type="object">TlyPay\Payment\Gateway\InitializeRequestBuilder</argument>
+            <argument name="transferFactory" xsi:type="object">TlyPay\Payment\Gateway\InitializeTransferFactory</argument>
+            <argument name="client" xsi:type="object">TlyPay\Payment\Gateway\InitializeClient</argument>
+            <argument name="validator" xsi:type="object">TlyPay\Payment\Gateway\InitializeValidator</argument>
+            <argument name="handler" xsi:type="object">TlyPay\Payment\Gateway\InitializeHandler</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="TlyPay\Payment\Gateway\CommandPool"
+                 type="Magento\Payment\Gateway\Command\CommandPool">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="initialize" xsi:type="string">TlyPay\Payment\Gateway\InitializeCommand</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="TlyPay\Payment\Gateway\Config"
+                 type="Magento\Payment\Gateway\Config\Config">
+        <arguments>
+            <argument name="methodCode" xsi:type="string">tly_pay</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="TlyPay\Payment\Gateway\ConfigValueHandler"
+                 type="Magento\Payment\Gateway\Config\ConfigValueHandler">
+        <arguments>
+            <argument name="configInterface" xsi:type="object">TlyPay\Payment\Gateway\Config</argument>
+        </arguments>
+    </virtualType>
+    <type name="TlyPay\Payment\Gateway\ActiveHandler">
+        <arguments>
+            <argument name="config" xsi:type="object">TlyPay\Payment\Gateway\Config</argument>
+        </arguments>
+    </type>
+    <virtualType name="TlyPay\Payment\Gateway\ValueHandlerPool"
+                 type="Magento\Payment\Gateway\Config\ValueHandlerPool">
+        <arguments>
+            <argument name="handlers" xsi:type="array">
+                <item name="default" xsi:type="string">TlyPay\Payment\Gateway\ConfigValueHandler</item>
+                <item name="active" xsi:type="string">TlyPay\Payment\Gateway\ActiveHandler</item>
+                <item name="title" xsi:type="string">TlyPay\Payment\Gateway\TitleHandler</item>
+                <item name="order_place_redirect_url" xsi:type="string">TlyPay\Payment\Gateway\OrderRedirectHandler</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="TlyPay\Payment\Model\Method\Adapter"
+                 type="Magento\Payment\Model\Method\Adapter">
+        <arguments>
+            <argument name="code" xsi:type="string">tly_pay</argument>
+            <argument name="formBlockType" xsi:type="string">Magento\Payment\Block\Form</argument>
+            <argument name="infoBlockType" xsi:type="string">Magento\Payment\Block\Info</argument>
+            <argument name="valueHandlerPool" xsi:type="object">TlyPay\Payment\Gateway\ValueHandlerPool</argument>
+            <argument name="commandPool" xsi:type="object">TlyPay\Payment\Gateway\CommandPool</argument>
+        </arguments>
+    </virtualType>
+</config>

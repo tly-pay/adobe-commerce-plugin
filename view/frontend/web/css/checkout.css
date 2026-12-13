@@ -1,0 +1,16 @@
+/* Checkout icons beside the crypto payment title. */
+.tlypay-asset-icons {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    margin-left: 0.5em;
+    vertical-align: middle;
+}
+
+.tlypay-asset-icons img {
+    width: 1.5em;
+    height: 1.5em;
+    margin: 0;
+    border: 0;
+    border-radius: 50%;
+}

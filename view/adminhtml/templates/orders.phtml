@@ -1,0 +1,196 @@
+<?php
+/** @var \TlyPay\Payment\Block\Adminhtml\Page $block */
+$badge = static fn(array $badge): string => '<span class="tlypay-mg-status tlypay-mg-status--'
+    . $block->escapeHtmlAttr($badge[0]) . '"><span class="tlypay-mg-status__dot" aria-hidden="true"></span>'
+    . $block->escapeHtml($badge[1]) . '</span>';
+?>
+<?php if ($block->getDetailId() > 0): ?>
+    <?php $detail = $block->getOrderDetail(); ?>
+    <p class="tlypay-mg-back"><a href="<?= $block->escapeUrl($block->getTabUrl('orders')) ?>">&larr; <?= $block->escapeHtml(__('All TLY Pay orders')) ?></a></p>
+    <?php if ($detail === null): ?>
+        <div class="messages"><div class="message message-warning warning"><div><?= $block->escapeHtml(__('No TLY Pay payment is linked to this order.')) ?></div></div></div>
+    <?php else: ?>
+        <?php
+        $row = $detail['row'];
+        $order = $detail['order'];
+        $live = $detail['live'];
+        $paymentId = (string) ($row['payment_id'] ?? '');
+        $console = $paymentId === '' ? '' : $block->getConsolePaymentUrl($paymentId);
+        ?>
+        <?php if ($row['manual_review']): ?>
+            <div class="messages"><div class="message message-warning warning" id="tlypay-mg-review"><div><?= $block->escapeHtml(__('Check the payment, order total and currency before fulfilling this order. The order was left unchanged.')) ?></div></div></div>
+        <?php endif; ?>
+        <div class="tlypay-mg-detail">
+            <section class="tlypay-mg-panel" id="tlypay-mg-order">
+                <h2 class="tlypay-mg-panel__title"><?= $block->escapeHtml(__('Order #%1', $row['reserved_order_id'])) ?></h2>
+                <dl class="tlypay-mg-facts">
+                    <?php if ($order !== null): ?>
+                        <dt><?= $block->escapeHtml(__('Magento status')) ?></dt>
+                        <dd><?= $block->escapeHtml((string) $order->getStatusLabel()) ?></dd>
+                    <?php endif; ?>
+                    <dt><?= $block->escapeHtml(__('Checkout')) ?></dt>
+                    <dd><?= $block->escapeHtml($block->getCheckoutLabel($row)) ?></dd>
+                    <?php if ($row['checkout_origin'] !== null): ?>
+                        <dt><?= $block->escapeHtml(__('Checkout origin')) ?></dt>
+                        <dd><code><?= $block->escapeHtml($row['checkout_origin']) ?></code></dd>
+                    <?php endif; ?>
+                    <dt><?= $block->escapeHtml(__('Payment created')) ?></dt>
+                    <dd><?= $block->escapeHtml($block->formatUtcTime($row['created_at'])) ?></dd>
+                </dl>
+                <?php if ($row['order_id'] !== null): ?>
+                    <p><a class="action-default" href="<?= $block->escapeUrl($block->getOrderUrl($row['order_id'])) ?>"><?= $block->escapeHtml(__('View order')) ?></a></p>
+                <?php endif; ?>
+            </section>
+            <section class="tlypay-mg-panel" id="tlypay-mg-payment">
+                <h2 class="tlypay-mg-panel__title"><?= $block->escapeHtml(__('TLY Pay payment')) ?></h2>
+                <?php if ($paymentId === ''): ?>
+                    <?= /* @noEscape */ $badge($block->getBadge($row)) ?>
+                    <?php if ($row['recovery_err'] !== null): ?>
+                        <p><?= $block->escapeHtml(__('TLY Pay rejected the payment request (%1). The customer can place the order again.', $row['recovery_err'])) ?></p>
+                    <?php else: ?>
+                        <p><?= $block->escapeHtml(__('The payment is being created. The module retries automatically until TLY Pay confirms it.')) ?></p>
+                    <?php endif; ?>
+                <?php else: ?>
+                    <dl class="tlypay-mg-facts">
+                        <dt><?= $block->escapeHtml(__('Payment ID')) ?></dt>
+                        <dd><code><?= $block->escapeHtml($paymentId) ?></code></dd>
+                        <dt><?= $block->escapeHtml(__('Status in this store')) ?></dt>
+                        <dd><?= /* @noEscape */ $badge($block->getBadge($row)) ?><?php if ($row['status_version'] > 0): ?><span class="tlypay-mg-facts__meta"><?= $block->escapeHtml(__('version %1', $row['status_version'])) ?></span><?php endif; ?></dd>
+                        <dt><?= $block->escapeHtml(__('Amount')) ?></dt>
+                        <dd><?= $block->escapeHtml($block->getAmount($row)) ?></dd>
+                        <dt><?= $block->escapeHtml(__('Last update')) ?></dt>
+                        <dd><?= $block->escapeHtml($block->formatUtcTime($row['updated_at'] ?? $row['created_at'])) ?></dd>
+                    </dl>
+                    <?php if ($console !== ''): ?>
+                        <p><a class="action-primary" href="<?= $block->escapeUrl($console) ?>" target="_blank" rel="noopener noreferrer"><?= $block->escapeHtml(__('Open in TLY Pay')) ?></a> <span class="tlypay-mg-panel__hint"><?= $block->escapeHtml(__('Transfers and payouts are shown in TLY Pay.')) ?></span></p>
+                    <?php endif; ?>
+                    <h3 class="tlypay-mg-panel__subtitle"><?= $block->escapeHtml(__('Live status from TLY Pay')) ?></h3>
+                    <?php if ($live !== null): ?>
+                        <dl class="tlypay-mg-facts" id="tlypay-mg-live">
+                            <dt><?= $block->escapeHtml(__('Status')) ?></dt>
+                            <dd><?= /* @noEscape */ $badge($block->getStatusBadge((string) $live['status'])) ?><span class="tlypay-mg-facts__meta"><?= $block->escapeHtml(__('version %1', $live['status_version'])) ?></span></dd>
+                            <?php if (is_string($live['activated_at'])): ?>
+                                <dt><?= $block->escapeHtml(__('Activated')) ?></dt>
+                                <dd><?= $block->escapeHtml($block->formatUtcTime($live['activated_at'])) ?></dd>
+                            <?php endif; ?>
+                            <dt><?= $block->escapeHtml(__('Expires')) ?></dt>
+                            <dd><?= $block->escapeHtml($block->formatUtcTime($live['payment_expires_at'])) ?></dd>
+                            <dt><?= $block->escapeHtml(__('Updated')) ?></dt>
+                            <dd><?= $block->escapeHtml($block->formatUtcTime($live['updated_at'])) ?></dd>
+                        </dl>
+                        <?php if ($block->isStale($row, $live)): ?>
+                            <div class="message message-warning warning" id="tlypay-mg-stale">
+                                <div><?= $block->escapeHtml(__('TLY Pay reports a status this store has not applied yet. Reconcile to apply it to the order now.')) ?></div>
+                            </div>
+                            <form method="post" action="<?= $block->escapeUrl($block->getActionUrl('tlypay/index/reconcile')) ?>">
+                                <input type="hidden" name="form_key" value="<?= $block->escapeHtmlAttr($block->getFormKey()) ?>">
+                                <input type="hidden" name="payment" value="<?= (int) $row['entity_id'] ?>">
+                                <p><button type="submit" class="action-default"><?= $block->escapeHtml(__('Reconcile')) ?></button></p>
+                            </form>
+                        <?php endif; ?>
+                    <?php elseif ($detail['live_state'] === 'disconnected'): ?>
+                        <p class="tlypay-mg-panel__hint"><?= $block->escapeHtml(__('Connect TLY Pay to load the live status.')) ?></p>
+                    <?php else: ?>
+                        <p class="tlypay-mg-panel__hint" id="tlypay-mg-live-unavailable"><?= $block->escapeHtml(__('Could not reach TLY Pay. The status above is the last one this store applied; reload to try again.')) ?></p>
+                    <?php endif; ?>
+                <?php endif; ?>
+            </section>
+            <?php if ($paymentId !== ''): ?>
+                <section class="tlypay-mg-panel tlypay-mg-detail__wide" id="tlypay-mg-history">
+                    <h2 class="tlypay-mg-panel__title"><?= $block->escapeHtml(__('Notifications')) ?></h2>
+                    <?php if ($detail['history'] === null): ?>
+                        <p><?= $block->escapeHtml(__('The notification history could not be read.')) ?></p>
+                    <?php elseif ($detail['history'] === []): ?>
+                        <p><?= $block->escapeHtml(__('No notifications received yet.')) ?></p>
+                    <?php else: ?>
+                        <ol class="tlypay-mg-timeline">
+                            <?php foreach ($detail['history'] as $event): ?>
+                                <li class="tlypay-mg-timeline__item">
+                                    <?= /* @noEscape */ $badge($block->getStatusBadge((string) $event['signed_status'])) ?>
+                                    <span class="tlypay-mg-facts__meta"><?= $block->escapeHtml(__('version %1', $event['signed_version'])) ?></span>
+                                    <span><?= $block->escapeHtml($block->formatUtcTime($event['created_at'])) ?></span>
+                                    <span class="tlypay-mg-timeline__outcome"><?= $block->escapeHtml($event['processing_state'] . ($event['outcome'] !== null ? ' (' . $event['outcome'] . ')' : '') . ($event['processing_state'] === 'pending' && $event['diag_code'] !== null ? ' ' . $event['diag_code'] : '')) ?></span>
+                                </li>
+                            <?php endforeach; ?>
+                        </ol>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+<?php else: ?>
+    <?php $list = $block->getOrdersPage(); ?>
+    <?php if (array_sum($list['counts']) === 0): ?>
+        <section class="tlypay-mg-panel tlypay-mg-empty" id="tlypay-mg-orders-empty">
+            <h2 class="tlypay-mg-panel__title"><?= $block->escapeHtml(__('No TLY Pay orders yet')) ?></h2>
+            <p><?= $block->escapeHtml(__('Orders appear here as soon as a customer chooses crypto payment at checkout, with the status and amount of the linked Payment.')) ?></p>
+            <?php // The empty state only explains: until the Website is connected the header holds the one Connect TLY Pay. ?>
+        </section>
+    <?php else: ?>
+        <ul class="tlypay-mg-filters">
+            <?php foreach ($block->getFilters() as $key => $label): ?>
+                <li><a href="<?= $block->escapeUrl($block->getListUrl($key)) ?>"<?= $key === $list['filter'] ? ' class="is-current" aria-current="page"' : '' ?>><?= $block->escapeHtml($label) ?> <span class="count">(<?= (int) $block->getFilterTotal($list['counts'], $key) ?>)</span></a></li>
+            <?php endforeach; ?>
+        </ul>
+        <div class="tlypay-mg-orders-scroll">
+        <table class="data-grid tlypay-mg-orders">
+            <thead>
+                <tr>
+                    <th class="data-grid-th"><?= $block->escapeHtml(__('Order')) ?></th>
+                    <th class="data-grid-th"><?= $block->escapeHtml(__('Status')) ?></th>
+                    <th class="data-grid-th"><?= $block->escapeHtml(__('Amount')) ?></th>
+                    <th class="data-grid-th"><?= $block->escapeHtml(__('Checkout')) ?></th>
+                    <th class="data-grid-th"><?= $block->escapeHtml(__('Payment ID')) ?></th>
+                    <th class="data-grid-th"><?= $block->escapeHtml(__('Updated')) ?></th>
+                    <th class="data-grid-th"><span class="tlypay-mg-hidden"><?= $block->escapeHtml(__('Actions')) ?></span></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if ($list['rows'] === []): ?>
+                    <tr><td colspan="7"><?= $block->escapeHtml(__('No orders match this filter.')) ?></td></tr>
+                <?php endif; ?>
+                <?php foreach ($list['rows'] as $row): ?>
+                    <?php $paymentId = (string) ($row['payment_id'] ?? ''); $console = $paymentId === '' ? '' : $block->getConsolePaymentUrl($paymentId); ?>
+                    <tr>
+                        <td>
+                            <?php if ($row['order_id'] !== null): ?>
+                                <a href="<?= $block->escapeUrl($block->getOrderUrl((int) $row['order_id'])) ?>"><strong>#<?= $block->escapeHtml($row['reserved_order_id']) ?></strong></a>
+                            <?php else: ?>
+                                <strong>#<?= $block->escapeHtml($row['reserved_order_id']) ?></strong>
+                            <?php endif; ?>
+                        </td>
+                        <td><?= /* @noEscape */ $badge($block->getBadge($row)) ?></td>
+                        <td><?= $block->escapeHtml($block->getAmount($row)) ?></td>
+                        <td><?= $block->escapeHtml($block->getCheckoutLabel($row)) ?></td>
+                        <td>
+                            <?php if ($paymentId === ''): ?>
+                                &mdash;
+                            <?php elseif ($console !== ''): ?>
+                                <a href="<?= $block->escapeUrl($console) ?>" target="_blank" rel="noopener noreferrer"><code><?= $block->escapeHtml($paymentId) ?></code></a>
+                            <?php else: ?>
+                                <code><?= $block->escapeHtml($paymentId) ?></code>
+                            <?php endif; ?>
+                        </td>
+                        <td><?= $block->escapeHtml($block->formatUtcTime($row['updated_at'] ?? $row['created_at'])) ?></td>
+                        <td class="tlypay-mg-orders__actions"><a class="action-default" href="<?= $block->escapeUrl($block->getDetailUrl((int) $row['entity_id'])) ?>"><?= $block->escapeHtml(__('Details')) ?></a></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+        </div>
+        <?php if ($list['pages'] > 1): ?>
+            <nav class="tlypay-mg-pager" aria-label="<?= $block->escapeHtmlAttr(__('Pages')) ?>">
+                <?php if ($list['page'] > 1): ?>
+                    <a class="action-default" href="<?= $block->escapeUrl($block->getListUrl($list['filter'], $list['page'] - 1)) ?>"><?= $block->escapeHtml(__('Previous')) ?></a>
+                <?php endif; ?>
+                <span><?= $block->escapeHtml(__('Page %1 of %2', $list['page'], $list['pages'])) ?></span>
+                <?php if ($list['page'] < $list['pages']): ?>
+                    <a class="action-default" href="<?= $block->escapeUrl($block->getListUrl($list['filter'], $list['page'] + 1)) ?>"><?= $block->escapeHtml(__('Next')) ?></a>
+                <?php endif; ?>
+            </nav>
+        <?php endif; ?>
+    <?php endif; ?>
+    <?php if (($pending = $block->getPendingNotifications()) > 0): ?>
+        <div class="messages"><div class="message message-notice notice" id="tlypay-mg-pending"><div><?= $block->escapeHtml(__('%1 payment notifications are waiting for a retry. They are processed again automatically.', $pending)) ?></div></div></div>
+    <?php endif; ?>
+<?php endif; ?>

@@ -1,0 +1,35 @@
+<?php
+/**
+ * The payment method row as the Luma checkout renderer (web/template/payment/tly-pay.html) shows
+ * it for the selected method: the title with the checkout icons and, only when the coin names are
+ * shown, the content with their sentence. TlyPay\Payment\Controller\Preview\Index supplies `row`.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$row = $block->getData('row');
+?>
+<?php if (is_array($row)): ?>
+<div id="tlypay-mg-preview" class="tlypay-preview checkout-payment-method">
+    <div class="payment-method _active">
+        <div class="payment-method-title field choice">
+            <input type="radio" name="payment[method]" class="radio" id="tly_pay" value="tly_pay" checked>
+            <label class="label" for="tly_pay">
+                <span><?= $escaper->escapeHtml($row['title']) ?></span>
+                <?php if ($row['icons'] !== []): ?>
+                    <span class="tlypay-asset-icons">
+                        <?php foreach ($row['icons'] as $icon): ?>
+                            <img width="24" height="24" src="<?= $escaper->escapeUrl($icon['src']) ?>" alt="<?= $escaper->escapeHtmlAttr($icon['alt']) ?>">
+                        <?php endforeach; ?>
+                    </span>
+                <?php endif; ?>
+            </label>
+        </div>
+        <?php if ($row['description'] !== ''): ?>
+            <div class="payment-method-content">
+                <p><?= $escaper->escapeHtml($row['description']) ?></p>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+<?php endif; ?>

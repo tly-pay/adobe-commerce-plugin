@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="TlyPay_Payment::css/admin.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="TlyPay\Payment\Block\Adminhtml\Banner" name="tlypay.banner" before="-"
+                   template="TlyPay_Payment::banner.phtml" aclResource="TlyPay_Payment::tlypay"/>
+        </referenceContainer>
+    </body>
+</page>

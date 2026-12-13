@@ -1,0 +1,18 @@
+<?php
+/** @var \TlyPay\Payment\Block\Adminhtml\Banner $block */
+?>
+<div class="tlypay-mg-banner" id="tlypay-mg-banner">
+    <div class="tlypay-mg-banner__mark"><img src="<?= $block->escapeUrl($block->getLogoUrl()) ?>" alt="" width="52" height="25"></div>
+    <div class="tlypay-mg-banner__body">
+        <h2 class="tlypay-mg-banner__title"><?= $block->escapeHtml(__('Start accepting crypto payments with TLY Pay.')) ?></h2>
+        <p class="tlypay-mg-banner__text"><?= $block->escapeHtml(__('Connect your TLY Pay account to finish setting up this store. Your payment credentials and Webhook are configured automatically after you authorize the connection.')) ?></p>
+        <div role="status" aria-live="polite">
+            <p id="tlypay-mg-connect-status" class="tlypay-mg-banner__text" hidden><?= $block->escapeHtml(__('Finish the connection in the TLY Pay window.')) ?> <a href="<?= $block->escapeUrl($block->getSettingsUrl()) ?>"><?= $block->escapeHtml(__('Refresh status')) ?></a></p>
+        </div>
+        <p class="tlypay-mg-banner__actions">
+            <a class="action-primary tlypay-mg-connect-link" href="<?= $block->escapeUrl($block->getStartUrl()) ?>"><?= $block->escapeHtml(__('Connect TLY Pay')) ?></a>
+            <a href="<?= $block->escapeUrl($block->getSettingsUrl()) ?>#tlypay-mg-setup-guide"><?= $block->escapeHtml(__('Setup guide')) ?></a>
+        </p>
+    </div>
+</div>
+<script src="<?= $block->escapeUrl($block->getConnectScriptUrl()) ?>" data-tlypay-connect="<?= $block->escapeHtmlAttr($block->getConnectConfig()) ?>" defer></script>
